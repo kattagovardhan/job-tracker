@@ -19,7 +19,7 @@ export const handleSignUp = async (
     });
     if (response.data.success) {
       toast.success("Sign up successful!");
-      const checkAuth = await url.get("/auth/is-auth");
+      const checkAuth = await api.get("/auth/is-auth");
 
       if (checkAuth.data.success) {
         navigate("/job-tracker/dashboard");

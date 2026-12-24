@@ -23,20 +23,31 @@ app.use(cors(corsOption));
 app.use(helmet(helmetOption));
 app.use(cookieParser());
 
+// Health check, answered without touching the database.
+app.get("/", (req, res) => res.json({ success: true, message: "API is running" }));
+
+// Connect to MongoDB before handling any request. connectDB caches the
+// connection, so on Vercel this runs once per cold start, not per request.
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error("DB connection failed:", err);
+    res.status(500).json({ success: false, message: "Database unavailable" });
+  }
+});
+
 // Routes
 app.use("/api/auth", authRouter);
 app.use("/api/jobs", jobRouter);
 app.use("/api/user", userRouter);
 app.use("/api/profile", profileRoutes);
 
-const start = async () => {
-  try {
-    await connectDB();
-    app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
-  } catch (err) {
-    console.error("DB connection failed:", err);
-    process.exit(1);
-  }
-};
+// On Vercel the app is exported and run as a serverless function (see
+// api/index.js); locally it listens on a port as before.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
+}
 
-start();
+export default app;
